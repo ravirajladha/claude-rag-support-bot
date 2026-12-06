@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AcmeDesk assistant - Claude RAG demo</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; background: #f4f5f7; color: #1f2328; }
+  main { max-width: 640px; margin: 2rem auto; padding: 0 1rem; }
+  .note { font-size: .85rem; color: #57606a; }
+  #chat { background: #fff; border: 1px solid #d0d7de; border-radius: 10px; height: 60vh; overflow-y: auto; padding: 1rem; }
+  .msg { margin: .5rem 0; padding: .6rem .8rem; border-radius: 8px; max-width: 85%; white-space: pre-wrap; line-height: 1.4; }
+  .user { background: #0969da; color: #fff; margin-left: auto; }
+  .bot { background: #eef1f4; }
+  .sources { font-size: .78rem; color: #57606a; margin-top: .4rem; }
+  .lead { font-size: .78rem; color: #1a7f37; margin-top: .4rem; }
+  form { display: flex; gap: .5rem; margin-top: .75rem; }
+  input { flex: 1; padding: .7rem; border: 1px solid #d0d7de; border-radius: 8px; font-size: 1rem; }
+  button { padding: .7rem 1.1rem; border: 0; border-radius: 8px; background: #0969da; color: #fff; font-size: 1rem; cursor: pointer; }
+  button:disabled { opacity: .5; }
+</style>
+</head>
+<body>
+<main>
+  <h1>AcmeDesk assistant</h1>
+  <p class="note">Demo: answers come from the docs in <code>docs/</code> via BM25 + Claude, with citations.
+    Try "How much is the Growth plan?", "Can I get a refund on an annual plan?" or "We'd like a demo for 30 agents".</p>
+  <div id="chat" aria-live="polite"></div>
+  <form id="form">
+    <input id="input" autocomplete="off" placeholder="Ask about pricing, refunds, integrations..." required>
+    <button id="send">Send</button>
+  </form>
+</main>
+<script>
+  const chat = document.getElementById("chat");
+  const form = document.getElementById("form");
+  const input = document.getElementById("input");
+  const send = document.getElementById("send");
+  const history = [];  // text-only turns sent back to the server for context
+
+  // Build DOM nodes with textContent (never innerHTML) so model output can't inject HTML.
+  function addMessage(role, text, extra) {
+    const div = document.createElement("div");
+    div.className = "msg " + role;
+    div.textContent = text;
+    if (extra) div.appendChild(extra);
+    chat.appendChild(div);
+    chat.scrollTop = chat.scrollHeight;
+  }
+
+  function sourcesNode(data) {
+    const wrap = document.createElement("div");
+    if (data.sources && data.sources.length) {
+      const s = document.createElement("div");
+      s.className = "sources";
+      s.textContent = "Sources: " + data.sources
+        .map(x => `[${x.ref}] ${x.source}${x.section ? " - " + x.section : ""}`).join(" | ");
+      wrap.appendChild(s);
+    }
+    if (data.lead_saved) {
+      const l = document.createElement("div");
+      l.className = "lead";
+      l.textContent = "Lead saved (#" + data.lead_id + ")";
+      wrap.appendChild(l);
+    }
+    return wrap;
+  }
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const message = input.value.trim();
+    if (!message) return;
+    addMessage("user", message);
+    input.value = "";
+    send.disabled = true;
+    try {
+      const res = await fetch("/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message, history: history.slice(-10) }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || res.statusText);
+      addMessage("bot", data.answer, sourcesNode(data));
+      if (data.answer) history.push({ role: "user", content: message }, { role: "assistant", content: data.answer });
+    } catch (err) {
+      addMessage("bot", "Error: " + err.message);
+    } finally {
+      send.disabled = false;
+      input.focus();
+    }
+  });
+</script>
+</body>
+</html>

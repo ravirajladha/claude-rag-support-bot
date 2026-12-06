@@ -1,0 +1,18 @@
+Getting started with AcmeDesk
+
+Step 1: Create your workspace
+Sign up at acmedesk.example/signup. Your workspace URL will look like yourcompany.acmedesk.example.
+
+Step 2: Connect your support email
+Forward support@yourcompany.com to the AcmeDesk forwarding address shown in Settings > Channels > Email.
+Every forwarded email becomes a ticket.
+
+Step 3: Add the chat widget
+Copy the one-line script tag from Settings > Channels > Chat and paste it before the closing body tag
+of your website. The widget appears in the bottom-right corner.
+
+Step 4: Invite your team
+Invite agents from Settings > Team. Assign each agent a role: Agent, Supervisor or Admin.
+
+Support hours
+AcmeDesk's own support team answers email 24/5 (Monday to Friday) and live chat 9am-6pm IST and 9am-6pm EST.
