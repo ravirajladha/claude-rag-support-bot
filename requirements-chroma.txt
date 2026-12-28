@@ -1,0 +1,5 @@
+# Optional: semantic search with Chroma (RETRIEVER=chroma)
+-r requirements.txt
+chromadb==1.5.9
+# chromadb 1.5.9 calls a tokenizers method that is missing in tokenizers 1.0
+tokenizers==0.22.2
