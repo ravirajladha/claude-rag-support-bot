@@ -1,7 +1,7 @@
 """The chat logic: retrieve context, ask Claude, run the save_lead tool, cite sources.
 
 Flow for one visitor message:
-  1. BM25 picks the top chunks for the message.
+  1. The retriever (BM25 or Chroma) picks the top chunks for the message.
   2. The chunks go into the user turn as a numbered <context> block.
   3. Claude answers using only that context and cites chunks as [1], [2] ...
      If the context does not contain the answer, it says "I don't know".
@@ -14,11 +14,15 @@ from __future__ import annotations
 
 import os
 import re
+from typing import TYPE_CHECKING
 
 import anthropic
 
 from .leads import LEAD_FIELDS, LeadStore
 from .retriever import BM25Retriever
+
+if TYPE_CHECKING:
+    from .chroma_retriever import ChromaRetriever
 
 DEFAULT_MODEL = "claude-sonnet-5-5"
 MAX_TOOL_ROUNDS = 3  # safety cap on the tool-use loop
@@ -76,7 +80,7 @@ def format_context(hits) -> str:
 
 
 class SupportBot:
-    def __init__(self, retriever: BM25Retriever, leads: LeadStore, client=None, model: str | None = None):
+    def __init__(self, retriever: BM25Retriever | ChromaRetriever, leads: LeadStore, client=None, model: str | None = None):
         self.retriever = retriever
         self.leads = leads
         self._client = client  # injected in tests; created lazily otherwise

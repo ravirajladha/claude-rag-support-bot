@@ -36,10 +36,21 @@ class ChatRequest(BaseModel):
     history: list[Turn] = Field(default_factory=list, max_length=20)
 
 
+def build_retriever():
+    """RETRIEVER=bm25 (default, keywords) or chroma (embeddings + vector database)."""
+    chunks = load_folder(os.getenv("DOCS_DIR", str(ROOT / "docs")))
+    kind = os.getenv("RETRIEVER", "bm25").strip().lower()
+    if kind == "bm25":
+        return BM25Retriever(chunks)
+    if kind == "chroma":
+        from .chroma_retriever import ChromaRetriever  # optional dependency
+        return ChromaRetriever(chunks, os.getenv("CHROMA_DIR", str(ROOT / "data" / "chroma")))
+    raise ValueError(f"RETRIEVER must be 'bm25' or 'chroma', got {kind!r}")
+
+
 def build_bot() -> SupportBot:
-    docs_dir = os.getenv("DOCS_DIR", str(ROOT / "docs"))
     db_path = os.getenv("LEADS_DB", str(ROOT / "data" / "leads.db"))
-    return SupportBot(BM25Retriever(load_folder(docs_dir)), LeadStore(db_path))
+    return SupportBot(build_retriever(), LeadStore(db_path))
 
 
 def create_app(bot: SupportBot | None = None) -> FastAPI:
